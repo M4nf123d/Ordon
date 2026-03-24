@@ -18,7 +18,7 @@
             font-size:18px;
             border:1px solid #999;
         }
-        .fixed{background:#ddd}
+        .blocked{background:#ddd}
         .block-right{border-right:2px solid black}
         .block-bottom{border-bottom:2px solid black}
         button{margin:5px;padding:8px}
@@ -27,8 +27,16 @@
 
     <body>
 
-        <div>
-            <button onclick="newGame()">Nowa gra</button>
+        <div style="display: flex; flex-direction: row; margin: 15px; gap: 15px">
+            <div>
+                <button onclick="newGame('easy')">Łatwy</button>
+            </div>
+            <div>
+                <button onclick="newGame('medium')">Średni</button>
+            </div>
+            <div>
+                <button onclick="newGame('hard')">Trudny</button>
+            </div>
         </div>
 
         <div id="board"></div>
@@ -40,21 +48,70 @@
             let solution = []
             let done = false
 
-            const fullBoard = [
-            [5,3,4,6,7,8,9,1,2],
-            [6,7,2,1,9,5,3,4,8],
-            [1,9,8,3,4,2,5,6,7],
-            [8,5,9,7,6,1,4,2,3],
-            [4,2,6,8,5,3,7,9,1],
-            [7,1,3,9,2,4,8,5,6],
-            [9,6,1,5,3,7,2,8,4],
-            [2,8,7,4,1,9,6,3,5],
-            [3,4,5,2,8,6,1,7,9]
-            ]
+            function shuffle(){
+                let arr = [1,2,3,4,5,6,7,8,9]
+                for (let i = arr.length - 1; i > 0; i--) {
+                    let j = Math.floor(Math.random() * (i + 1))
+                    let temp = arr[i]
+                    arr[i] = arr[j]
+                    arr[j] = temp
+                }
+                return arr
+            }
 
-            function removeCells(grid){
+            function isValid(grid, row, col, cell) {
+                cell = String(cell)
+                for(let i=0; i<9; i++) {
+                    if(i != col && grid[row][i] == cell) return false
+                    if(i != row && grid[i][col] == cell) return false
+                }
+                const blockRow = Math.floor(row/3)*3
+                const blockCol = Math.floor(col/3)*3
+                for(let i=0; i<3; i++){
+                    for(let j=0; j<3; j++){
+                        let r = blockRow + i
+                        let c = blockCol + j
+                        if((r != row || c != col) && grid[r][c] == cell) return false
+                    }
+                }
+                return true
+            }
+
+            function generateFull() {
+                let grid = []
+                for(let row=0; row<9; row++) {
+                    grid[row] = Array(9).fill(0)
+                }
+
+                function fill(row, col) {
+                    if(row === 9) return true
+                    let nextRow, nextCol
+                    if(col === 8) {
+                        nextRow = row + 1
+                        nextCol = 0
+                    } else {
+                        nextRow = row
+                        nextCol = col + 1
+                    }
+                    let nums = shuffle()
+                    for(let cell of nums) {
+                        if(isValid(grid, row, col, cell)) {
+                            grid[row][col] = cell
+                            if(fill(nextRow, nextCol)) return true
+                            grid[row][col] = 0
+                        }
+                    }
+                    return false
+                }
+
+                fill(0,0)
+                return grid
+            }
+
+            function removeCells(grid, level) {
                 let puzzle = grid.map(r=>r.slice())
-                for(let i=0;i<40;i++){
+                let cellsToRemove = level === 'easy' ? 35 : level === 'medium' ? 45 : 55
+                for(let i=0;i<cellsToRemove;i++){
                     let row = Math.floor(Math.random()*9)
                     let col = Math.floor(Math.random()*9)
                     if (puzzle[row][col] == '') i--
@@ -63,19 +120,19 @@
                 return puzzle
             }
 
-            function createBoard(puzzle){
+            function createBoard(puzzle) {
                 board.innerHTML=''
-                for(let row=0; row<9; row++){
+                for(let row=0; row<9; row++) {
                     let rowDiv = document.createElement('div')
                     rowDiv.className='row'
-                    for(let col=0; col<9; col++){
+                    for(let col=0; col<9; col++) {
                         let input = document.createElement('input')
                         input.className='cell'
                         input.maxLength=1
-                        if(puzzle[row][col] !== ''){
+                        if(puzzle[row][col] !== '') {
                             input.value = puzzle[row][col]
                             input.disabled = true
-                            input.classList.add('fixed')
+                            input.classList.add('blocked')
                         }
                         if((col+1)%3==0 && col!=8) input.classList.add('block-right')
                         if((row+1)%3==0 && row!=8) input.classList.add('block-bottom')
@@ -95,7 +152,7 @@
                 if(done) return
                 let ok = true
                 let empty = false
-                document.querySelectorAll('.cell').forEach(cell=>{
+                document.querySelectorAll('.cell').forEach(cell=> {
                     let row = cell.dataset.row
                     let col = cell.dataset.col
                     if(cell.disabled) return
@@ -104,7 +161,7 @@
                         cell.style.background='white'
                         empty=true
                     }
-                    else if(val == solution[row][col]){
+                    else if(val == solution[row][col]) {
                         cell.style.background='white'
                     }
                     else{
@@ -112,21 +169,22 @@
                         ok=false
                     }
                 })
-                if(ok && !empty){
+                if(ok && !empty) {
                     done=true
                     msg.innerText='Wygrana!'
                 }
             }
 
-            function newGame(){
+            function newGame(level) {
+                console.log(generateFull())
                 done=false
                 msg.innerText=''
-                solution = fullBoard
-                let puzzle = removeCells(solution)
+                solution = generateFull()
+                let puzzle = removeCells(solution, level)
                 createBoard(puzzle)
             }
 
-            newGame()
+            newGame('easy')
         </script>
 
     </body>
